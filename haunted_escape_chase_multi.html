@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Haunted Escape: Multiple Ghosts</title>
+<style>
+  body {margin:0; overflow:hidden; background:black; font-family:'Courier New', monospace;}
+  #game {
+    width:100vw; height:100vh;
+    background: url('https://i.ibb.co/8YYfN1s/dark-room.jpg') center/cover no-repeat;
+    position:relative;
+    filter: brightness(0.5);
+  }
+  #flashlight {
+    position:absolute; width:200px; height:200px;
+    background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(0,0,0,0.98) 80%);
+    border-radius:50%;
+    pointer-events:none;
+    mix-blend-mode: lighten;
+  }
+  .ghost {
+    position:absolute; width:120px; height:120px;
+    background: url('https://i.ibb.co/HdR95qk/scary-face.png') center/contain no-repeat;
+    display:none; z-index:10;
+    transition: top 0.2s linear, left 0.2s linear;
+  }
+  #message {
+    position:absolute; bottom:20px; left:50%; transform:translateX(-50%);
+    background: rgba(0,0,0,0.7); padding:10px 20px; border-radius:10px; font-size:18px;
+    display:block;
+    color:white;
+  }
+</style>
+</head>
+<body>
+<div id="game">
+  <div id="flashlight"></div>
+  <div id="message">Tap to move...</div>
+</div>
+
+<audio id="footstep" src="https://www.soundjay.com/footsteps/footsteps-1.mp3"></audio>
+<audio id="creak" src="https://www.soundjay.com/door/door-creak-1.mp3"></audio>
+<audio id="heartbeat" src="https://www.soundjay.com/human/heartbeat-2.mp3" loop></audio>
+<audio id="whisper" src="https://www.soundjay.com/human/whisper-1.mp3" loop></audio>
+<audio id="scare" src="https://www.soundjay.com/human/scream-1.mp3"></audio>
+
+<script>
+const game = document.getElementById('game');
+const light = document.getElementById('flashlight');
+const message = document.getElementById('message');
+const footstep = document.getElementById('footstep');
+const creak = document.getElementById('creak');
+const heartbeat = document.getElementById('heartbeat');
+const whisper = document.getElementById('whisper');
+const scare = document.getElementById('scare');
+
+heartbeat.volume = 0.5; heartbeat.play();
+whisper.volume = 0.3; whisper.play();
+
+let steps = 0;
+let cursorX = window.innerWidth/2;
+let cursorY = window.innerHeight/2;
+
+// multiple ghosts
+let ghosts = [];
+for(let i=0;i<3;i++){
+  let g = document.createElement('div');
+  g.className='ghost';
+  g.style.left = Math.random()*window.innerWidth+'px';
+  g.style.top = Math.random()*window.innerHeight+'px';
+  game.appendChild(g);
+  ghosts.push(g);
+}
+
+// Flashlight follow cursor / touch
+document.addEventListener('mousemove',(e)=>{
+  cursorX = e.clientX; cursorY = e.clientY;
+  light.style.left = cursorX-100+'px';
+  light.style.top = cursorY-100+'px';
+});
+document.addEventListener('touchmove',(e)=>{
+  const touch = e.touches[0];
+  cursorX = touch.clientX; cursorY = touch.clientY;
+  light.style.left = cursorX-100+'px';
+  light.style.top = cursorY-100+'px';
+});
+
+// Movement & events
+game.addEventListener('click',()=>{
+  steps++;
+  footstep.currentTime=0; footstep.play();
+  message.innerText = "You move... ("+steps+")";
+
+  if(Math.random()<0.3){creak.currentTime=0; creak.play();}
+  if(steps===3){showGhosts();}
+  if(steps===6){message.innerText="Something is getting closer...";}
+  if(steps>8){message.innerText="You can't escape..."; setTimeout(()=>ghostJumpscare(),2000);}
+});
+
+// Show all ghosts
+function showGhosts(){
+  ghosts.forEach(g=>{
+    g.style.display='block';
+  });
+}
+
+// Ghosts follow flashlight with edge-speed increase
+setInterval(()=>{
+  ghosts.forEach(g=>{
+    let gx=parseFloat(g.style.left)||0;
+    let gy=parseFloat(g.style.top)||0;
+
+    // calculate distance from cursor
+    let dx = cursorX - gx - 60;
+    let dy = cursorY - gy - 60;
+    let speed = 4;
+
+    // if player near edges, ghost speeds up
+    if(cursorX<100||cursorX>window.innerWidth-100||cursorY<100||cursorY>window.innerHeight-100){
+      speed = 8;
+    }
+    g.style.left = gx + dx/20*speed/4 + 'px';
+    g.style.top = gy + dy/20*speed/4 + 'px';
+  });
+},100);
+
+// Ghost jumpscare
+function ghostJumpscare(){
+  ghosts.forEach(g=>{g.style.display='block';});
+  scare.currentTime=0; scare.play();
+  setTimeout(()=>{ghosts.forEach(g=>g.style.display='none');},5000);
+}
+
+// Flicker flashlight
+setInterval(()=>{game.style.filter="brightness("+(0.4+Math.random()*0.2)+")";},300);
+</script>
+</body>
+</html>
